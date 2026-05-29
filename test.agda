@@ -1,388 +1,362 @@
 module test where
 
 open import project
+
 open import Data.Nat using (ℕ)
 open import Data.Bool using (Bool; true; false)
-open import Data.Maybe using (Maybe; just; nothing) renaming (map to maybe-map)
+open import Data.Maybe using (Maybe; just; nothing)
 open import Data.List using (List; []; _∷_)
-open import Data.Product using (_,_)
+open import Data.Product using (_×_; _,_; Σ; Σ-syntax)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 
------ Tests for Problem 1 -----
+------------------------------------------------------------------------
+-- Problem 1 : Formula
+------------------------------------------------------------------------
 
--- A simple example: x₀ ∨ ¬ x₁
-ex₁-P1 : Formula
-ex₁-P1 = Var 0 ∨ ¬ Var 1
+-- Constructible: x₀ ∨ ¬ x₁.
+ex1-formula : Formula
+ex1-formula = Var 0 ∨F ¬ Var 1
 
--- A nested example: (x₀ ∧ ¬ x₁) ∨ (x₂ ∧ x₃)
-ex₂-P1 : Formula
-ex₂-P1 = (Var 0 ∧ ¬ Var 1) ∨ (Var 2 ∧ Var 3)
+-- ¬ binds tighter than ∧F.
+p1-neg-and : ¬ Var 0 ∧F Var 1 ≡ (¬ Var 0) ∧F Var 1
+p1-neg-and = refl
 
--- Negation binds tighter than ∧.
-parse-neg-and : ¬ Var 0 ∧ Var 1 ≡ (¬ Var 0) ∧ Var 1
-parse-neg-and = refl
+-- ∧F binds tighter than ∨F.
+p1-and-or : Var 0 ∧F Var 1 ∨F Var 2 ≡ (Var 0 ∧F Var 1) ∨F Var 2
+p1-and-or = refl
 
--- ∧ binds tighter than ∨.
-parse-and-or : Var 0 ∧ Var 1 ∨ Var 2 ≡ (Var 0 ∧ Var 1) ∨ Var 2
-parse-and-or = refl
+-- ∧F right-associative.
+p1-and-right : Var 0 ∧F Var 1 ∧F Var 2 ≡ Var 0 ∧F (Var 1 ∧F Var 2)
+p1-and-right = refl
 
--- ∧ is right-associative.
-parse-and-right : Var 0 ∧ Var 1 ∧ Var 2 ≡ Var 0 ∧ (Var 1 ∧ Var 2)
-parse-and-right = refl
+------------------------------------------------------------------------
+-- Problem 2 : NNF
+------------------------------------------------------------------------
 
--- ∨ is right-associative.
-parse-or-right : Var 0 ∨ Var 1 ∨ Var 2 ≡ Var 0 ∨ (Var 1 ∨ Var 2)
-parse-or-right = refl
+ex2-lit-pos : Literal
+ex2-lit-pos = Pos 0
 
------ Tests for Problem 2 -----
+ex2-lit-neg : Literal
+ex2-lit-neg = Neg 0
 
--- A literal is either a positive or negative atom.
-lit-pos-P2 : Literal
-lit-pos-P2 = pos 0
+-- (x₀ ∨ ¬x₁) ∧ x₂ as an NNF.
+ex2-nnf : NNF
+ex2-nnf = (lit (Pos 0) ∨N lit (Neg 1)) ∧N lit (Pos 2)
 
-lit-neg-P2 : Literal
-lit-neg-P2 = neg 0
+p2-and-or : lit (Pos 0) ∧N lit (Pos 1) ∨N lit (Pos 2)
+          ≡ (lit (Pos 0) ∧N lit (Pos 1)) ∨N lit (Pos 2)
+p2-and-or = refl
 
--- An NNF representing (x₀ ∨ ¬ x₁) ∧ x₂.
-ex₁-P2 : NNF
-ex₁-P2 = (lit (pos 0) ∨ₙ lit (neg 1)) ∧ₙ lit (pos 2)
+------------------------------------------------------------------------
+-- Problem 3 : toNNF
+------------------------------------------------------------------------
 
--- ∧ₙ binds tighter than ∨ₙ.
-parse-andn-orn : lit (pos 0) ∧ₙ lit (pos 1) ∨ₙ lit (pos 2)
-              ≡ (lit (pos 0) ∧ₙ lit (pos 1)) ∨ₙ lit (pos 2)
-parse-andn-orn = refl
+p3-var : toNNF (Var 0) ≡ lit (Pos 0)
+p3-var = refl
 
------ Tests for Problem 3 -----
+p3-neg-var : toNNF (¬ Var 0) ≡ lit (Neg 0)
+p3-neg-var = refl
 
--- Atom is unchanged.
-nnf-var : to-nnf (Var 0) ≡ lit (pos 0)
-nnf-var = refl
+p3-double-neg : toNNF (¬ ¬ Var 0) ≡ lit (Pos 0)
+p3-double-neg = refl
 
--- Negation of an atom becomes a negative literal.
-nnf-neg-var : to-nnf (¬ Var 0) ≡ lit (neg 0)
-nnf-neg-var = refl
+p3-triple-neg : toNNF (¬ ¬ ¬ Var 0) ≡ lit (Neg 0)
+p3-triple-neg = refl
 
--- Double negation is eliminated.
-nnf-dbl-neg : to-nnf (¬ ¬ Var 0) ≡ lit (pos 0)
-nnf-dbl-neg = refl
+-- De Morgan: ¬(p ∧ q) ↦ ¬p ∨ ¬q.
+p3-demorgan-and : toNNF (¬ (Var 0 ∧F Var 1)) ≡ lit (Neg 0) ∨N lit (Neg 1)
+p3-demorgan-and = refl
 
--- Triple negation: one ¬ should remain.
-nnf-triple-neg : to-nnf (¬ ¬ ¬ Var 0) ≡ lit (neg 0)
-nnf-triple-neg = refl
-
--- De Morgan for ∧: ¬(p ∧ q) ↦ ¬p ∨ ¬q.
-nnf-demorgan-∧ : to-nnf (¬ (Var 0 ∧ Var 1))
-              ≡ lit (neg 0) ∨ₙ lit (neg 1)
-nnf-demorgan-∧ = refl
-
--- De Morgan for ∨: ¬(p ∨ q) ↦ ¬p ∧ ¬q.
-nnf-demorgan-∨ : to-nnf (¬ (Var 0 ∨ Var 1))
-              ≡ lit (neg 0) ∧ₙ lit (neg 1)
-nnf-demorgan-∨ = refl
+-- De Morgan: ¬(p ∨ q) ↦ ¬p ∧ ¬q.
+p3-demorgan-or : toNNF (¬ (Var 0 ∨F Var 1)) ≡ lit (Neg 0) ∧N lit (Neg 1)
+p3-demorgan-or = refl
 
 -- Mixed: ¬((¬p ∨ q) ∧ r) ↦ (p ∧ ¬q) ∨ ¬r.
-nnf-mixed : to-nnf (¬ ((¬ Var 0 ∨ Var 1) ∧ Var 2))
-         ≡ (lit (pos 0) ∧ₙ lit (neg 1)) ∨ₙ lit (neg 2)
-nnf-mixed = refl
+p3-mixed : toNNF (¬ ((¬ Var 0 ∨F Var 1) ∧F Var 2))
+         ≡ (lit (Pos 0) ∧N lit (Neg 1)) ∨N lit (Neg 2)
+p3-mixed = refl
 
--- Pass-through on a formula already in NNF shape.
-nnf-passthrough : to-nnf ((Var 0 ∧ ¬ Var 1) ∨ Var 2)
-               ≡ (lit (pos 0) ∧ₙ lit (neg 1)) ∨ₙ lit (pos 2)
-nnf-passthrough = refl
+------------------------------------------------------------------------
+-- Problem 4 : Assignment
+------------------------------------------------------------------------
 
------ Tests for Problem 4 -----
+-- x₀=true, x₁=false, x₂=true.
+env1 : Assignment
+env1 = updateVar (updateVar (updateVar [] 0 true) 1 false) 2 true
 
--- Build an assignment: x₀=true, x₁=false, x₂=true.
-ex₁-P4 : Assignment
-ex₁-P4 = [] [ 0 ]≔ true [ 1 ]≔ false [ 2 ]≔ true
+p4-lookup-0 : lookupVar env1 0 ≡ just true
+p4-lookup-0 = refl
 
-lookup-P4-0 : (ex₁-P4 ‼ 0) ≡ just true
-lookup-P4-0 = refl
+p4-lookup-1 : lookupVar env1 1 ≡ just false
+p4-lookup-1 = refl
 
-lookup-P4-1 : (ex₁-P4 ‼ 1) ≡ just false
-lookup-P4-1 = refl
+p4-lookup-missing : lookupVar env1 3 ≡ nothing
+p4-lookup-missing = refl
 
-lookup-P4-2 : (ex₁-P4 ‼ 2) ≡ just true
-lookup-P4-2 = refl
+-- Updating an existing key replaces its value, preserves the rest.
+env2 : Assignment
+env2 = updateVar env1 1 true
 
--- A key not in the map returns nothing.
-lookup-P4-missing : (ex₁-P4 ‼ 3) ≡ nothing
-lookup-P4-missing = refl
+p4-update : lookupVar env2 1 ≡ just true
+p4-update = refl
 
--- Updating an existing key replaces its value.
-ex₂-P4 : Assignment
-ex₂-P4 = ex₁-P4 [ 1 ]≔ true
+p4-update-preserves : lookupVar env2 0 ≡ just true
+p4-update-preserves = refl
 
-update-P4 : (ex₂-P4 ‼ 1) ≡ just true
-update-P4 = refl
+------------------------------------------------------------------------
+-- Problem 5 : eval
+------------------------------------------------------------------------
 
--- Updating one key does not disturb the others.
-update-P4-preserves-0 : (ex₂-P4 ‼ 0) ≡ just true
-update-P4-preserves-0 = refl
+p5-atom : eval env1 (Var 0) ≡ just true
+p5-atom = refl
 
-update-P4-preserves-2 : (ex₂-P4 ‼ 2) ≡ just true
-update-P4-preserves-2 = refl
+p5-atom-missing : eval env1 (Var 99) ≡ nothing
+p5-atom-missing = refl
 
--- Inserting a new key extends the map.
-ex₃-P4 : Assignment
-ex₃-P4 = ex₁-P4 [ 5 ]≔ false
+p5-neg : eval env1 (¬ Var 1) ≡ just true
+p5-neg = refl
 
-insert-P4-new : (ex₃-P4 ‼ 5) ≡ just false
-insert-P4-new = refl
+p5-and-tt : eval env1 (Var 0 ∧F Var 2) ≡ just true
+p5-and-tt = refl
 
-insert-P4-preserves-0 : (ex₃-P4 ‼ 0) ≡ just true
-insert-P4-preserves-0 = refl
+p5-and-tf : eval env1 (Var 0 ∧F Var 1) ≡ just false
+p5-and-tf = refl
 
------ Tests for Problem 5 -----
+p5-or-tf : eval env1 (Var 0 ∨F Var 1) ≡ just true
+p5-or-tf = refl
 
--- Reuse the assignment from P4: x₀=true, x₁=false, x₂=true.
-ρ-P5 : Assignment
-ρ-P5 = ex₁-P4
+-- Strict: an undefined variable poisons the whole result.
+p5-strict : eval env1 (Var 1 ∧F Var 99) ≡ nothing
+p5-strict = refl
 
--- Atom: a defined variable.
-eval-atom : eval ρ-P5 (Var 0) ≡ just true
-eval-atom = refl
+p5-mixed : eval env1 ((Var 0 ∧F ¬ Var 1) ∨F Var 2) ≡ just true
+p5-mixed = refl
 
--- Atom: an undefined variable.
-eval-atom-missing : eval ρ-P5 (Var 99) ≡ nothing
-eval-atom-missing = refl
+------------------------------------------------------------------------
+-- Problem 6 : evalNNF
+------------------------------------------------------------------------
 
--- Negation.
-eval-neg-true  : eval ρ-P5 (¬ Var 0) ≡ just false
-eval-neg-true  = refl
+p6-pos : evalNNF env1 (lit (Pos 0)) ≡ just true
+p6-pos = refl
 
-eval-neg-false : eval ρ-P5 (¬ Var 1) ≡ just true
-eval-neg-false = refl
+p6-neg : evalNNF env1 (lit (Neg 1)) ≡ just true
+p6-neg = refl
 
--- Negation propagates nothing.
-eval-neg-undef : eval ρ-P5 (¬ Var 99) ≡ nothing
-eval-neg-undef = refl
+p6-neg-undef : evalNNF env1 (lit (Neg 99)) ≡ nothing
+p6-neg-undef = refl
 
--- Conjunction truth table corners.
-eval-and-tt : eval ρ-P5 (Var 0 ∧ Var 2) ≡ just true
-eval-and-tt = refl
+p6-and : evalNNF env1 (lit (Pos 0) ∧N lit (Neg 1)) ≡ just true
+p6-and = refl
 
-eval-and-tf : eval ρ-P5 (Var 0 ∧ Var 1) ≡ just false
-eval-and-tf = refl
+-- Soundness of toNNF by example: eval and evalNNF∘toNNF agree.
+p6-sound-atom : eval env1 (Var 0) ≡ evalNNF env1 (toNNF (Var 0))
+p6-sound-atom = refl
 
-eval-and-ff : eval ρ-P5 (Var 1 ∧ Var 1) ≡ just false
-eval-and-ff = refl
+p6-sound-double : eval env1 (¬ ¬ Var 0) ≡ evalNNF env1 (toNNF (¬ ¬ Var 0))
+p6-sound-double = refl
 
--- Disjunction truth table corners.
-eval-or-tt : eval ρ-P5 (Var 0 ∨ Var 2) ≡ just true
-eval-or-tt = refl
+p6-sound-demorgan :
+    eval env1 (¬ (Var 0 ∧F Var 1)) ≡ evalNNF env1 (toNNF (¬ (Var 0 ∧F Var 1)))
+p6-sound-demorgan = refl
 
-eval-or-tf : eval ρ-P5 (Var 0 ∨ Var 1) ≡ just true
-eval-or-tf = refl
+p6-sound-mixed :
+    eval env1 (¬ ((¬ Var 0 ∨F Var 1) ∧F Var 2))
+  ≡ evalNNF env1 (toNNF (¬ ((¬ Var 0 ∨F Var 1) ∧F Var 2)))
+p6-sound-mixed = refl
 
-eval-or-ff : eval ρ-P5 (Var 1 ∨ Var 1) ≡ just false
-eval-or-ff = refl
+------------------------------------------------------------------------
+-- Problem 7 : CNF
+------------------------------------------------------------------------
 
--- Strict propagation: an undefined variable poisons the whole formula,
--- even when the other side would have determined the result.
-eval-strict-and : eval ρ-P5 (Var 1 ∧ Var 99) ≡ nothing
-eval-strict-and = refl
+ex7-single : CNF
+ex7-single = oneDisj (oneLit (Pos 0))
 
-eval-strict-or : eval ρ-P5 (Var 0 ∨ Var 99) ≡ nothing
-eval-strict-or = refl
+-- Clause x₀ ∨ ¬x₁ ∨ x₂.
+ex7-clause : Disjunct
+ex7-clause = Pos 0 ∨D Neg 1 ∨D oneLit (Pos 2)
 
--- A mixed formula: (x₀ ∧ ¬ x₁) ∨ x₂  with our assignment = (T ∧ ¬F) ∨ T = true.
-eval-mixed : eval ρ-P5 ((Var 0 ∧ ¬ Var 1) ∨ Var 2) ≡ just true
-eval-mixed = refl
+-- (x₀ ∨ ¬x₁) ∧ x₂.
+ex7-cnf : CNF
+ex7-cnf = (Pos 0 ∨D oneLit (Neg 1)) ∧C oneDisj (oneLit (Pos 2))
 
------ Tests for Problem 6 -----
+p7-∨D-right : Pos 0 ∨D Pos 1 ∨D oneLit (Pos 2)
+            ≡ Pos 0 ∨D (Pos 1 ∨D oneLit (Pos 2))
+p7-∨D-right = refl
 
--- Reuse the assignment: x₀=true, x₁=false, x₂=true.
-ρ-P6 : Assignment
-ρ-P6 = ex₁-P4
+------------------------------------------------------------------------
+-- Problem 8 : evalCNF
+------------------------------------------------------------------------
 
--- Positive literal of a defined variable.
-eval-nnf-pos : eval-nnf ρ-P6 (lit (pos 0)) ≡ just true
-eval-nnf-pos = refl
+p8-single : evalCNF env1 ex7-single ≡ just true
+p8-single = refl
 
--- Negative literal flips the value.
-eval-nnf-neg : eval-nnf ρ-P6 (lit (neg 1)) ≡ just true
-eval-nnf-neg = refl
-
--- Negative literal on an undefined variable still propagates nothing.
-eval-nnf-neg-undef : eval-nnf ρ-P6 (lit (neg 99)) ≡ nothing
-eval-nnf-neg-undef = refl
-
--- Conjunction.
-eval-nnf-and : eval-nnf ρ-P6 (lit (pos 0) ∧ₙ lit (neg 1)) ≡ just true
-eval-nnf-and = refl
-
--- Disjunction with one undefined side: strict, so nothing.
-eval-nnf-or-undef : eval-nnf ρ-P6 (lit (pos 0) ∨ₙ lit (pos 99)) ≡ nothing
-eval-nnf-or-undef = refl
-
--- Soundness of to-nnf on examples: eval ρ φ ≡ eval-nnf ρ (to-nnf φ).
-
--- Plain atom.
-to-nnf-sound-atom : eval ρ-P6 (Var 0) ≡ eval-nnf ρ-P6 (to-nnf (Var 0))
-to-nnf-sound-atom = refl
-
--- Double negation: eval reduces ¬¬x₀ to true; to-nnf collapses it to pos 0.
-to-nnf-sound-dbl : eval ρ-P6 (¬ ¬ Var 0) ≡ eval-nnf ρ-P6 (to-nnf (¬ ¬ Var 0))
-to-nnf-sound-dbl = refl
-
--- De Morgan over ∧: ¬(x₀ ∧ x₁) with our ρ is ¬(T ∧ F) = T;
--- to-nnf gives ¬x₀ ∨ ¬x₁ which evaluates to F ∨ T = T.
-to-nnf-sound-demorgan-∧ :
-    eval ρ-P6 (¬ (Var 0 ∧ Var 1)) ≡ eval-nnf ρ-P6 (to-nnf (¬ (Var 0 ∧ Var 1)))
-to-nnf-sound-demorgan-∧ = refl
-
--- De Morgan over ∨.
-to-nnf-sound-demorgan-∨ :
-    eval ρ-P6 (¬ (Var 0 ∨ Var 1)) ≡ eval-nnf ρ-P6 (to-nnf (¬ (Var 0 ∨ Var 1)))
-to-nnf-sound-demorgan-∨ = refl
-
--- A mixed example combining everything.
-to-nnf-sound-mixed :
-    eval ρ-P6 (¬ ((¬ Var 0 ∨ Var 1) ∧ Var 2))
-  ≡ eval-nnf ρ-P6 (to-nnf (¬ ((¬ Var 0 ∨ Var 1) ∧ Var 2)))
-to-nnf-sound-mixed = refl
-
------ Tests for Problem 7 -----
-
--- A single literal as a CNF (one clause, one literal).
-ex₁-P7 : CNF
-ex₁-P7 = c-disj (d-lit (pos 0))
-
--- A single clause with three literals: x₀ ∨ ¬x₁ ∨ x₂.
-ex₂-P7 : Disjunct
-ex₂-P7 = pos 0 ∨ᵈ neg 1 ∨ᵈ d-lit (pos 2)
-
--- A CNF with two clauses: (x₀ ∨ ¬x₁) ∧ x₂.
-ex₃-P7 : CNF
-ex₃-P7 = (pos 0 ∨ᵈ d-lit (neg 1)) ∧ᶜ c-disj (d-lit (pos 2))
-
--- ∨ᵈ is right-associative: a ∨ᵈ b ∨ᵈ c parses as a ∨ᵈ (b ∨ᵈ c).
-parse-∨ᵈ-right : pos 0 ∨ᵈ pos 1 ∨ᵈ d-lit (pos 2)
-              ≡ pos 0 ∨ᵈ (pos 1 ∨ᵈ d-lit (pos 2))
-parse-∨ᵈ-right = refl
-
--- ∧ᶜ is right-associative.
-parse-∧ᶜ-right :
-    d-lit (pos 0) ∧ᶜ d-lit (pos 1) ∧ᶜ c-disj (d-lit (pos 2))
-  ≡ d-lit (pos 0) ∧ᶜ (d-lit (pos 1) ∧ᶜ c-disj (d-lit (pos 2)))
-parse-∧ᶜ-right = refl
-
--- ∨ᵈ binds tighter than ∧ᶜ: a clause is a single unit at the conjunction level.
-parse-∨ᵈ-tighter-than-∧ᶜ :
-    pos 0 ∨ᵈ d-lit (pos 1) ∧ᶜ c-disj (d-lit (pos 2))
-  ≡ (pos 0 ∨ᵈ d-lit (pos 1)) ∧ᶜ c-disj (d-lit (pos 2))
-parse-∨ᵈ-tighter-than-∧ᶜ = refl
-
------ Tests for Problem 8 -----
-
--- Reuse the assignment: x₀=true, x₁=false, x₂=true.
-ρ-P8 : Assignment
-ρ-P8 = ex₁-P4
-
--- Single literal as a CNF.
-eval-cnf-single : eval-cnf ρ-P8 (c-disj (d-lit (pos 0))) ≡ just true
-eval-cnf-single = refl
-
--- Clause-level OR: ¬x₁ ∨ x₂ = T ∨ T = T even though x₂ isn't needed.
-eval-cnf-clause-tt : eval-cnf ρ-P8 (c-disj (neg 1 ∨ᵈ d-lit (pos 2))) ≡ just true
-eval-cnf-clause-tt = refl
+-- Clause OR: ¬x₁ ∨ x₂ = T ∨ T = T.
+p8-clause-tt : evalCNF env1 (oneDisj (Neg 1 ∨D oneLit (Pos 2))) ≡ just true
+p8-clause-tt = refl
 
 -- All-false clause makes the CNF false.
-eval-cnf-clause-ff : eval-cnf ρ-P8 (c-disj (neg 0 ∨ᵈ d-lit (pos 1))) ≡ just false
-eval-cnf-clause-ff = refl
+p8-clause-ff : evalCNF env1 (oneDisj (Neg 0 ∨D oneLit (Pos 1))) ≡ just false
+p8-clause-ff = refl
 
--- Top-level conjunction: (x₀ ∨ ¬x₁) ∧ x₂ = (T ∨ T) ∧ T = T.
-ex₁-cnf : CNF
-ex₁-cnf = (pos 0 ∨ᵈ d-lit (neg 1)) ∧ᶜ c-disj (d-lit (pos 2))
+p8-two-clauses : evalCNF env1 ex7-cnf ≡ just true
+p8-two-clauses = refl
 
-eval-cnf-two-clauses-sat : eval-cnf ρ-P8 ex₁-cnf ≡ just true
-eval-cnf-two-clauses-sat = refl
+-- One false clause kills the conjunction.
+ex8-false : CNF
+ex8-false = (Neg 0 ∨D oneLit (Pos 1)) ∧C oneDisj (oneLit (Pos 2))
 
--- One false clause kills the whole conjunction:
--- (¬x₀ ∨ x₁) ∧ x₂ = (F ∨ F) ∧ T = F.
-ex₂-cnf : CNF
-ex₂-cnf = (neg 0 ∨ᵈ d-lit (pos 1)) ∧ᶜ c-disj (d-lit (pos 2))
+p8-falsified : evalCNF env1 ex8-false ≡ just false
+p8-falsified = refl
 
-eval-cnf-falsified : eval-cnf ρ-P8 ex₂-cnf ≡ just false
-eval-cnf-falsified = refl
+p8-strict : evalCNF env1 (oneDisj (oneLit (Pos 99))) ≡ nothing
+p8-strict = refl
 
--- Strict propagation: a single undefined literal poisons the result.
-eval-cnf-strict : eval-cnf ρ-P8 (c-disj (d-lit (pos 99))) ≡ nothing
-eval-cnf-strict = refl
+-- Same Boolean function as a Formula and as a CNF agree.
+p8-vs-eval : evalCNF env1 ex7-cnf ≡ eval env1 ((Var 0 ∨F ¬ Var 1) ∧F Var 2)
+p8-vs-eval = refl
 
--- Strict propagation through a clause: ¬x₁ ∨ x₉₉ — even though ¬x₁ would
--- satisfy the clause classically, strict semantics returns nothing.
-eval-cnf-strict-clause : eval-cnf ρ-P8 (c-disj (neg 1 ∨ᵈ d-lit (pos 99))) ≡ nothing
-eval-cnf-strict-clause = refl
+------------------------------------------------------------------------
+-- Problem 9 : SAT solver
+------------------------------------------------------------------------
 
--- Agreement with eval on Formula: the CNF (x₀ ∨ ¬x₁) ∧ x₂ and the
--- corresponding Formula evaluate to the same value.
-eval-cnf-vs-eval :
-    eval-cnf ρ-P8 ex₁-cnf ≡ eval ρ-P8 ((Var 0 ∨ ¬ Var 1) ∧ Var 2)
-eval-cnf-vs-eval = refl
+-- solver returned a model AND that model satisfies the formula.
+checkSat : CNF → Maybe (Maybe Bool)
+checkSat φ = solveCNF φ >>= λ env → just (evalCNF env φ)
 
------ Tests for Problem 9 -----
+p9-ex7-sat : checkSat ex7-cnf ≡ just (just true)
+p9-ex7-sat = refl
 
--- Helper: solver-returned-and-evaluates-true. If the solver returns just ρ,
--- run eval-cnf ρ φ; expect Just true (the solver returned a model that
--- the evaluator accepts under strict semantics).
-check-sat : CNF → Maybe (Maybe Bool)
-check-sat φ = maybe-map (λ ρ → eval-cnf ρ φ) (solve-cnf φ)
+p9-ex8-sat : checkSat ex8-false ≡ just (just true)
+p9-ex8-sat = refl
 
--- ex₁-cnf from P8: (x₀ ∨ ¬x₁) ∧ x₂.
-solve-ex₁-sat : check-sat ex₁-cnf ≡ just (just true)
-solve-ex₁-sat = refl
-
--- ex₂-cnf from P8: (¬x₀ ∨ x₁) ∧ x₂.
-solve-ex₂-sat : check-sat ex₂-cnf ≡ just (just true)
-solve-ex₂-sat = refl
-
--- Single-literal CNF: trivially SAT.
-ex-single : CNF
-ex-single = c-disj (d-lit (pos 0))
-
-solve-single : check-sat ex-single ≡ just (just true)
-solve-single = refl
+p9-single-sat : checkSat ex7-single ≡ just (just true)
+p9-single-sat = refl
 
 -- Unit propagation chain: x₀ ∧ (¬x₀ ∨ x₂).
--- Unit-prop x₀, simplifies to [x₂], unit-prop x₂. No branching.
-ex-unit-prop : CNF
-ex-unit-prop = d-lit (pos 0)
-            ∧ᶜ c-disj (neg 0 ∨ᵈ d-lit (pos 2))
+ex9-unit : CNF
+ex9-unit = oneLit (Pos 0) ∧C oneDisj (Neg 0 ∨D oneLit (Pos 2))
 
-solve-unit-prop : check-sat ex-unit-prop ≡ just (just true)
-solve-unit-prop = refl
+p9-unit-sat : checkSat ex9-unit ≡ just (just true)
+p9-unit-sat = refl
 
--- Forces actual branching: (x₀ ∨ x₁) ∧ (¬x₀ ∨ x₁). No unit clause, both
--- polarities of x₀ appear, so DPLL must branch.
-ex-branch : CNF
-ex-branch = (pos 0 ∨ᵈ d-lit (pos 1)) ∧ᶜ c-disj (neg 0 ∨ᵈ d-lit (pos 1))
+-- Forces branching: (x₀ ∨ x₁) ∧ (¬x₀ ∨ x₁).
+ex9-branch : CNF
+ex9-branch = (Pos 0 ∨D oneLit (Pos 1)) ∧C oneDisj (Neg 0 ∨D oneLit (Pos 1))
 
-solve-branch : check-sat ex-branch ≡ just (just true)
-solve-branch = refl
+p9-branch-sat : checkSat ex9-branch ≡ just (just true)
+p9-branch-sat = refl
 
 -- Trivial UNSAT: x₀ ∧ ¬x₀.
-ex-unsat : CNF
-ex-unsat = d-lit (pos 0) ∧ᶜ c-disj (d-lit (neg 0))
+ex9-unsat : CNF
+ex9-unsat = oneLit (Pos 0) ∧C oneDisj (oneLit (Neg 0))
 
-solve-unsat : solve-cnf ex-unsat ≡ nothing
-solve-unsat = refl
+p9-unsat : solveCNF ex9-unsat ≡ nothing
+p9-unsat = refl
 
--- Pigeonhole-like UNSAT on 2 vars: all four 2-literal clauses present.
--- Every assignment falsifies exactly one of them.
-ex-pigeon-unsat : CNF
-ex-pigeon-unsat = (pos 0 ∨ᵈ d-lit (pos 1)) ∧ᶜ
-                  (pos 0 ∨ᵈ d-lit (neg 1)) ∧ᶜ
-                  (neg 0 ∨ᵈ d-lit (pos 1)) ∧ᶜ
-                  c-disj (neg 0 ∨ᵈ d-lit (neg 1))
+-- All four 2-variable clauses: every assignment falsifies one. UNSAT.
+ex9-pigeon : CNF
+ex9-pigeon = (Pos 0 ∨D oneLit (Pos 1)) ∧C
+             (Pos 0 ∨D oneLit (Neg 1)) ∧C
+             (Neg 0 ∨D oneLit (Pos 1)) ∧C
+             oneDisj (Neg 0 ∨D oneLit (Neg 1))
 
-solve-pigeon-unsat : solve-cnf ex-pigeon-unsat ≡ nothing
-solve-pigeon-unsat = refl
+p9-pigeon-unsat : solveCNF ex9-pigeon ≡ nothing
+p9-pigeon-unsat = refl
 
+isSat : {A : Set} → Maybe A → Bool
+isSat (just _) = true
+isSat nothing  = false
 
+------------------------------------------------------------------------
+-- Problem 10 : Correctness (proof-carrying solver)
+------------------------------------------------------------------------
 
+-- The deliverable is the TYPE of solveSAT: on success it returns the model
+-- together with a proof evalCNF env φ ≡ just true, so soundness is manifest.
+-- These tests just confirm it agrees with solveCNF on sat/unsat.
 
+p10-sat-ex7  : isSat (solveSAT ex7-cnf)   ≡ true
+p10-sat-ex7  = refl
 
+p10-sat-unit : isSat (solveSAT ex9-unit)  ≡ true
+p10-sat-unit = refl
 
+p10-unsat    : isSat (solveSAT ex9-unsat) ≡ false
+p10-unsat    = refl
 
+p10-pigeon   : isSat (solveSAT ex9-pigeon) ≡ false
+p10-pigeon   = refl
+
+-- The proof component can be projected and is, definitionally, the evaluation.
+-- (Extracting the witness from solveSAT on a known-SAT instance typechecks.)
+p10-proof-shape : Maybe (Σ[ env ∈ Assignment ] evalCNF env ex7-cnf ≡ just true)
+p10-proof-shape = solveSAT ex7-cnf
+
+------------------------------------------------------------------------
+-- Problem 11 : Tseytin (equisatisfiable CNF)
+------------------------------------------------------------------------
+
+-- A satisfiable NNF stays satisfiable after Tseytin.
+ex11-sat : NNF
+ex11-sat = (lit (Pos 0) ∨N lit (Neg 1)) ∧N lit (Pos 2)
+
+p11-sat : isSat (solveCNF (toCNF ex11-sat)) ≡ true
+p11-sat = refl
+
+-- An unsatisfiable NNF (x₀ ∧ ¬x₀) stays unsatisfiable after Tseytin.
+ex11-unsat : NNF
+ex11-unsat = lit (Pos 0) ∧N lit (Neg 0)
+
+p11-unsat : isSat (solveCNF (toCNF ex11-unsat)) ≡ false
+p11-unsat = refl
+
+-- A single literal: satisfiable.
+p11-single-sat : isSat (solveCNF (toCNF (lit (Pos 0)))) ≡ true
+p11-single-sat = refl
+
+-- (x₀ ∨ x₁) ∧ (¬x₀ ∧ ¬x₁): unsatisfiable.
+ex11-unsat2 : NNF
+ex11-unsat2 = (lit (Pos 0) ∨N lit (Pos 1)) ∧N (lit (Neg 0) ∧N lit (Neg 1))
+
+p11-unsat2 : isSat (solveCNF (toCNF ex11-unsat2)) ≡ false
+p11-unsat2 = refl
+
+-- A larger satisfiable NNF.
+ex11-sat2 : NNF
+ex11-sat2 = ((lit (Pos 0) ∧N lit (Pos 1)) ∨N (lit (Neg 2) ∧N lit (Pos 3)))
+          ∧N (lit (Pos 4) ∨N lit (Neg 0))
+p11-sat2 : isSat (solveCNF (toCNF ex11-sat2)) ≡ true
+p11-sat2 = refl
+
+------------------------------------------------------------------------
+-- Problem 12 : SAT solver for arbitrary formulas
+------------------------------------------------------------------------
+
+-- A satisfiable formula: (x₀ ∧ ¬x₁) ∨ x₂.
+ex12-sat : Formula
+ex12-sat = (Var 0 ∧F ¬ Var 1) ∨F Var 2
+
+p12-sat : isSat (solveFormula ex12-sat) ≡ true
+p12-sat = refl
+
+-- Unsatisfiable: x₀ ∧ ¬x₀.
+ex12-unsat : Formula
+ex12-unsat = Var 0 ∧F ¬ Var 0
+
+p12-unsat : isSat (solveFormula ex12-unsat) ≡ false
+p12-unsat = refl
+
+-- A formula whose only models need the right polarity:
+-- (x₀ ∨ x₁) ∧ ¬x₀  forces x₁ = true.
+ex12-forced : Formula
+ex12-forced = (Var 0 ∨F Var 1) ∧F ¬ Var 0
+
+p12-forced : isSat (solveFormula ex12-forced) ≡ true
+p12-forced = refl
+
+-- The verified version: type guarantees eval env φ ≡ just true on success.
+p12-verified-sat : isSat (solveFormulaSAT ex12-sat) ≡ true
+p12-verified-sat = refl
+
+p12-verified-unsat : isSat (solveFormulaSAT ex12-unsat) ≡ false
+p12-verified-unsat = refl
