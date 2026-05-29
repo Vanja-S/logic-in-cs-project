@@ -1,0 +1,5 @@
+c unsatisfiable: x1 forced true and false
+p cnf 2 3
+1 0
+-1 2 0
+-1 -2 0
